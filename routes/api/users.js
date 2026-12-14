@@ -1,6 +1,6 @@
+const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
-const gravatar = require('gravatar');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const config = require('config');
@@ -38,12 +38,13 @@ router.post('/', [
         return res.status(400).json({ errors: [{ msg: "User already exists" }] })
       }
 
-      // Get users gravatar
-      const avatar = gravatar.url(email, {
-        s: '200',
-        r: 'pg',
-        d: 'mm'
-      })
+      // Protocol-relative Gravatar URL. Replaces the gravatar package, which
+      // pulled a vulnerable yargs/minimist tree and is no longer maintained.
+      const hash = crypto
+        .createHash('md5')
+        .update(String(email).trim().toLowerCase())
+        .digest('hex');
+      const avatar = `//www.gravatar.com/avatar/${hash}?s=200&r=pg&d=mm`;
 
       user = new User({
         name,
